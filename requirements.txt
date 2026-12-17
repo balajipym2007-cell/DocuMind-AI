@@ -1,6 +1,8 @@
+
 Flask
 PyPDF2
 python-dotenv
 python-docx
 google-genai
 gunicorn
+groq
