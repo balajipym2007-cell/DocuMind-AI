@@ -47,7 +47,7 @@ def generate_ai_response(prompt):
                 "content": prompt
             }
         ],
-        max_completion_tokens=8192
+        max_completion_tokens=2048
     )
 
     result = response.choices[0].message.content
