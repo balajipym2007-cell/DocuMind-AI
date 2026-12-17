@@ -6,7 +6,7 @@ from PyPDF2 import PdfReader
 from docx import Document
 from werkzeug.utils import secure_filename
 from dotenv import load_dotenv
-from google import genai
+from groq import Groq
 
 load_dotenv()
 
@@ -18,13 +18,13 @@ UPLOAD_FOLDER = "uploads"
 os.makedirs(UPLOAD_FOLDER, exist_ok=True)
 
 app.config["UPLOAD_FOLDER"] = UPLOAD_FOLDER
-app.config["MAX_CONTENT_LENGTH"] = 8 * 1024 * 1024  # 8 MB
+app.config["MAX_CONTENT_LENGTH"] = 8 * 1024 * 1024
 
 MAX_DOCUMENT_CHARS = 30000
-MODEL_NAME = "gemini-3.5-flash"
+MODEL_NAME = "openai/gpt-oss-120b"
 
-API_KEY = os.getenv("GEMINI_API_KEY")
-client = genai.Client(api_key=API_KEY) if API_KEY else None
+API_KEY = os.getenv("GROQ_API_KEY")
+client = Groq(api_key=API_KEY) if API_KEY else None
 
 document_text = ""
 
@@ -37,17 +37,25 @@ def get_document_text():
 
 def generate_ai_response(prompt):
     if not client:
-        raise ValueError("GEMINI_API_KEY is not configured in Render.")
+        raise ValueError("GROQ_API_KEY is not configured in Render.")
 
-    response = client.models.generate_content(
+    response = client.chat.completions.create(
         model=MODEL_NAME,
-        contents=prompt
+        messages=[
+            {
+                "role": "user",
+                "content": prompt
+            }
+        ],
+        max_completion_tokens=8192
     )
 
-    if not response.text:
-        raise ValueError("Gemini returned an empty response.")
+    result = response.choices[0].message.content
 
-    return response.text
+    if not result:
+        raise ValueError("Groq returned an empty response.")
+
+    return result
 
 
 # ---------------- TEXT EXTRACTION ----------------
@@ -94,7 +102,6 @@ def extract_docx_text(file):
 
             row_text = " | ".join(cell.text for cell in row.cells)
             row_text = row_text[:MAX_DOCUMENT_CHARS - total_chars]
-
             extracted_parts.append(row_text)
             total_chars += len(row_text)
 
@@ -192,7 +199,7 @@ def summarize():
         return jsonify({"summary": summary})
 
     except Exception as e:
-        print("Gemini summary error:", repr(e))
+        print("Groq summary error:", repr(e))
 
         return jsonify({
             "message": "Unable to generate summary. Please try again later."
@@ -332,7 +339,7 @@ def ask():
         return jsonify({"answer": result})
 
     except Exception as e:
-        print("Gemini question error:", repr(e))
+        print("Groq question error:", repr(e))
 
         return jsonify({
             "message": "Unable to answer right now. Please try again."
