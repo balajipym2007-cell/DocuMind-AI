@@ -1,0 +1,326 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>DocuMind | Smart Document Assistant</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='style.css') }}">
+</head>
+
+<body>
+
+<div class="app-layout">
+
+    <!-- LEFT SIDEBAR -->
+    <aside class="sidebar">
+
+        <div class="brand">
+            <div class="brand-icon">D</div>
+            <div class="brand-text">
+                <h2>DocuMind</h2>
+                <span>Smart Document AI</span>
+            </div>
+        </div>
+
+        <div class="sidebar-label">MAIN MENU</div>
+
+        <nav class="sidebar-nav">
+
+            <a href="#home" class="nav-link active">
+                <span class="nav-icon">⌂</span>
+                Dashboard
+            </a>
+
+            <a href="#upload-section" class="nav-link">
+                <span class="nav-icon">📁</span>
+                Upload Document
+            </a>
+
+            <a href="#summary-section" class="nav-link">
+                <span class="nav-icon">📄</span>
+                AI Summary
+            </a>
+
+            <a href="#keypoints-section" class="nav-link">
+                <span class="nav-icon">💡</span>
+                Key Points
+            </a>
+
+            <a href="#translator-section" class="nav-link">
+                <span class="nav-icon">🌐</span>
+                Translator
+            </a>
+
+            <a href="#flashcards-section" class="nav-link">
+                <span class="nav-icon">🎴</span>
+                Flashcards
+            </a>
+
+            <a href="#chat-section" class="nav-link">
+                <span class="nav-icon">💬</span>
+                Chat with Document
+            </a>
+
+        </nav>
+
+        <div class="sidebar-bottom">
+
+            <div class="sidebar-info">
+                <span class="sidebar-info-icon">✨</span>
+                <div>
+                    <strong>AI Powered</strong>
+                    <p>Powered by Gemini AI</p>
+                </div>
+            </div>
+
+            <p class="sidebar-version">DocuMind Version 1.0</p>
+
+        </div>
+
+    </aside>
+
+
+    <!-- MAIN DASHBOARD -->
+    <main class="main-content" id="home">
+
+        <!-- HEADER -->
+        <header class="top-header">
+
+            <div class="header-text">
+                <span class="welcome-label">
+                    YOUR PERSONAL DOCUMENT ASSISTANT
+                </span>
+
+                <h1>Welcome to DocuMind 👋</h1>
+
+                <p>
+                    Upload, understand and interact with your documents using AI.
+                </p>
+            </div>
+
+            <div class="header-badge">
+                ✨ AI Powered
+            </div>
+
+        </header>
+
+
+        <!-- UPLOAD DOCUMENT -->
+        <section id="upload-section" class="dashboard-section">
+
+            <div class="section-heading">
+                <div>
+                    <span class="section-label">GET STARTED</span>
+                    <h2>Upload Your Document</h2>
+                    <p>Select a PDF or Word document to begin.</p>
+                </div>
+
+                <span class="section-icon">📂</span>
+            </div>
+
+            <div class="upload-area">
+
+                <div class="upload-icon">☁️</div>
+
+                <h3>Select Your Document</h3>
+
+                <p>Supported formats: PDF and DOCX</p>
+
+                <input
+                    type="file"
+                    id="document"
+                    accept=".pdf,.docx"
+                >
+
+                <button onclick="uploadDocument()">
+                    Upload Document
+                </button>
+
+                <p id="uploadMessage"></p>
+
+            </div>
+
+        </section>
+
+
+        <!-- AI SUMMARY -->
+        <section id="summary-section" class="dashboard-section">
+
+            <div class="section-heading">
+                <div>
+                    <span class="section-label">UNDERSTAND QUICKLY</span>
+                    <h2>AI Document Summary</h2>
+                    <p>Get a clear summary of your uploaded document.</p>
+                </div>
+
+                <span class="section-icon">📄</span>
+            </div>
+
+            <button onclick="summarizeDocument()">
+                Generate Summary
+            </button>
+
+            <div id="summary"></div>
+
+            <div class="speech-controls">
+                <button onclick="speakResult('summary')">▶ Play</button>
+                <button onclick="pauseSpeech()">⏸ Pause / Resume</button>
+                <button onclick="stopSpeech()">⏹ Stop</button>
+            </div>
+
+            <button id="toggleText" onclick="toggleExtractedText()">
+                View Extracted Text
+            </button>
+
+            <div id="result" style="display: none;"></div>
+
+        </section>
+
+
+        <!-- KEY POINTS -->
+        <section id="keypoints-section" class="dashboard-section">
+
+            <div class="section-heading">
+                <div>
+                    <span class="section-label">IMPORTANT INFORMATION</span>
+                    <h2>Key Points Extraction</h2>
+                    <p>Discover the most important ideas in your document.</p>
+                </div>
+
+                <span class="section-icon">💡</span>
+            </div>
+
+            <button onclick="extractKeyPoints()">
+                Extract Key Points
+            </button>
+
+            <div id="keyPoints"></div>
+
+            <div class="speech-controls">
+                <button onclick="speakResult('keyPoints')">▶ Play</button>
+                <button onclick="pauseSpeech()">⏸ Pause / Resume</button>
+                <button onclick="stopSpeech()">⏹ Stop</button>
+            </div>
+
+        </section>
+
+
+        <!-- TRANSLATOR -->
+        <section id="translator-section" class="dashboard-section">
+
+            <div class="section-heading">
+                <div>
+                    <span class="section-label">BREAK LANGUAGE BARRIERS</span>
+                    <h2>Document Translator</h2>
+                    <p>Translate your document into your preferred language.</p>
+                </div>
+
+                <span class="section-icon">🌐</span>
+            </div>
+
+            <select id="language">
+                <option value="">Select Language</option>
+                <option value="Tamil">Tamil</option>
+                <option value="English">English</option>
+                <option value="Hindi">Hindi</option>
+                <option value="Telugu">Telugu</option>
+                <option value="Malayalam">Malayalam</option>
+                <option value="Kannada">Kannada</option>
+                <option value="French">French</option>
+                <option value="Spanish">Spanish</option>
+            </select>
+
+            <button onclick="translateDocument()">
+                Translate Document
+            </button>
+
+            <div id="translation"></div>
+
+            <div class="speech-controls">
+                <button onclick="speakResult('translation')">▶ Play</button>
+                <button onclick="pauseSpeech()">⏸ Pause / Resume</button>
+                <button onclick="stopSpeech()">⏹ Stop</button>
+            </div>
+
+        </section>
+
+
+        <!-- FLASHCARDS -->
+        <section id="flashcards-section" class="dashboard-section">
+
+            <div class="section-heading">
+                <div>
+                    <span class="section-label">LEARN AND REVISE</span>
+                    <h2>AI Flashcard Generator</h2>
+                    <p>Create useful question-and-answer flashcards.</p>
+                </div>
+
+                <span class="section-icon">🎴</span>
+            </div>
+
+            <button onclick="generateFlashcards()">
+                Generate Flashcards
+            </button>
+
+            <div id="flashcards"></div>
+
+            <div class="speech-controls">
+                <button onclick="speakResult('flashcards')">▶ Play</button>
+                <button onclick="pauseSpeech()">⏸ Pause / Resume</button>
+                <button onclick="stopSpeech()">⏹ Stop</button>
+            </div>
+
+        </section>
+
+
+        <!-- CHAT WITH DOCUMENT -->
+        <section id="chat-section" class="dashboard-section">
+
+            <div class="section-heading">
+                <div>
+                    <span class="section-label">ASK YOUR DOCUMENT</span>
+                    <h2>Chat with Document</h2>
+                    <p>Ask questions and get answers from your document.</p>
+                </div>
+
+                <span class="section-icon">💬</span>
+            </div>
+
+            <input
+                type="text"
+                id="question"
+                placeholder="Ask something about your document..."
+            >
+
+            <button onclick="askQuestion()">
+                Send Question
+            </button>
+
+            <div id="answer"></div>
+
+        </section>
+
+
+        <!-- FOOTER -->
+        <footer class="main-footer">
+
+            <h3>DocuMind</h3>
+
+            <p>Your Smart Document Assistant</p>
+
+            <p>Powered by Python, Flask and Gemini AI</p>
+
+        </footer>
+
+    </main>
+
+</div>
+
+<script src="{{ url_for('static', filename='script.js') }}"></script>
+
+</body>
+</html>
