@@ -1,7 +1,7 @@
 
 from flask import Flask, render_template, request, jsonify
 import os
-
+import time
 from PyPDF2 import PdfReader
 from docx import Document
 from werkzeug.utils import secure_filename
