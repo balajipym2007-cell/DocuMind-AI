@@ -33,7 +33,7 @@ gemini_client = (
     if GEMINI_API_KEY else None
 )
 
-GEMINI_MODEL = "gemini-3.5-flash"
+GEMINI_MODEL = "gemini-3.5-flash-lite"
 document_text = ""
 
 
