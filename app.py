@@ -7,6 +7,7 @@ from docx import Document
 from werkzeug.utils import secure_filename
 from dotenv import load_dotenv
 from groq import Groq
+from google import genai
 
 load_dotenv()
 
@@ -25,7 +26,14 @@ MODEL_NAME = "openai/gpt-oss-120b"
 
 API_KEY = os.getenv("GROQ_API_KEY")
 client = Groq(api_key=API_KEY) if API_KEY else None
+GEMINI_API_KEY = os.getenv("GEMINI_API_KEY")
 
+gemini_client = (
+    genai.Client(api_key=GEMINI_API_KEY)
+    if GEMINI_API_KEY else None
+)
+
+GEMINI_MODEL = "gemini-3.5-flash"
 document_text = ""
 
 
@@ -36,26 +44,86 @@ def get_document_text():
 
 
 def generate_ai_response(prompt):
-    if not client:
-        raise ValueError("GROQ_API_KEY is not configured in Render.")
+    groq_error = None
 
-    response = client.chat.completions.create(
-        model=MODEL_NAME,
-        messages=[
-            {
-                "role": "user",
-                "content": prompt
+    # 1. Try Groq first
+    if client:
+        try:
+            response = client.chat.completions.create(
+                model=MODEL_NAME,
+                messages=[
+                    {
+                        "role": "user",
+                        "content": prompt
+                    }
+                ],
+                max_completion_tokens=2048
+            )
+
+            result = response.choices[0].message.content
+
+            if result and result.strip():
+                print("AI Provider: Groq")
+                return result
+
+            raise ValueError("Groq returned an empty response.")
+
+        except Exception as e:
+            status_code = getattr(e, "status_code", None)
+
+            retryable_codes = {
+                408, 429, 500, 502, 503, 504
             }
-        ],
-        max_completion_tokens=2048
-    )
 
-    result = response.choices[0].message.content
+            retryable_errors = {
+                "APIConnectionError",
+                "APITimeoutError",
+                "Timeout",
+                "ConnectionError"
+            }
 
-    if not result:
-        raise ValueError("Groq returned an empty response.")
+            if (
+                status_code not in retryable_codes
+                and type(e).__name__ not in retryable_errors
+                and not isinstance(e, ValueError)
+            ):
+                raise
 
-    return result
+            groq_error = e
+            print("Groq unavailable. Switching to Gemini:", repr(e))
+
+    else:
+        print("Groq API key unavailable. Switching to Gemini.")
+
+    # 2. Try Gemini as backup
+    if gemini_client:
+        try:
+            response = gemini_client.models.generate_content(
+                model=GEMINI_MODEL,
+                contents=prompt
+            )
+
+            result = response.text
+
+            if result and result.strip():
+                print("AI Provider: Gemini")
+                return result
+
+            raise ValueError("Gemini returned an empty response.")
+
+        except Exception as e:
+            print("Gemini error:", repr(e))
+            raise RuntimeError(
+                "Both AI providers are currently unavailable."
+            ) from e
+
+    # 3. Neither provider is available
+    if groq_error:
+        raise RuntimeError(
+            "Groq is unavailable and Gemini is not configured."
+        ) from groq_error
+
+    raise ValueError("No AI provider is configured.")
 
 
 # ---------------- TEXT EXTRACTION ----------------
