@@ -71,10 +71,7 @@ def generate_ai_response(prompt):
         except Exception as e:
             status_code = getattr(e, "status_code", None)
 
-            retryable_codes = {
-                408, 429, 500, 502, 503, 504
-            }
-
+            retryable_codes = {408, 429, 500, 502, 503, 504}
             retryable_errors = {
                 "APIConnectionError",
                 "APITimeoutError",
@@ -95,27 +92,60 @@ def generate_ai_response(prompt):
     else:
         print("Groq API key unavailable. Switching to Gemini.")
 
-    # 2. Try Gemini as backup
+    # 2. Try Gemini with automatic retries
     if gemini_client:
-        try:
-            response = gemini_client.models.generate_content(
-                model=GEMINI_MODEL,
-                contents=prompt
-            )
+        for attempt in range(1, 4):
+            try:
+                response = gemini_client.models.generate_content(
+                    model=GEMINI_MODEL,
+                    contents=prompt
+                )
 
-            result = response.text
+                result = response.text
 
-            if result and result.strip():
-                print("AI Provider: Gemini")
-                return result
+                if result and result.strip():
+                    print("AI Provider: Gemini")
+                    return result
 
-            raise ValueError("Gemini returned an empty response.")
+                raise ValueError("Gemini returned an empty response.")
 
-        except Exception as e:
-            print("Gemini error:", repr(e))
-            raise RuntimeError(
-                "Both AI providers are currently unavailable."
-            ) from e
+            except Exception as e:
+                status_code = getattr(e, "code", None)
+                error_name = type(e).__name__
+                error_message = str(e).lower()
+
+                retryable_codes = {429, 500, 502, 503, 504}
+                retryable_errors = {
+                    "ServerError",
+                    "TooManyRequests",
+                    "ResourceExhausted"
+                }
+
+                # Do not retry exhausted quotas
+                quota_exhausted = (
+                    "quota exceeded" in error_message
+                    or "daily limit" in error_message
+                )
+
+                should_retry = (
+                    status_code in retryable_codes
+                    or error_name in retryable_errors
+                ) and not quota_exhausted
+
+                if not should_retry or attempt == 3:
+                    print("Gemini failed:", repr(e))
+                    raise RuntimeError(
+                        "Both AI providers are currently unavailable."
+                    ) from e
+
+                delay = attempt * 2
+
+                print(
+                    f"Gemini temporary error. "
+                    f"Retry {attempt + 1}/3 after {delay} seconds."
+                )
+
+                time.sleep(delay)
 
     # 3. Neither provider is available
     if groq_error:
@@ -124,6 +154,7 @@ def generate_ai_response(prompt):
         ) from groq_error
 
     raise ValueError("No AI provider is configured.")
+
 
 
 # ---------------- TEXT EXTRACTION ----------------
